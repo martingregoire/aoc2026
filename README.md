@@ -18,7 +18,13 @@ bundle install
 bin/aoc
 ```
 
-Opens a full-screen terminal UI (built with [curses](https://github.com/ruby/curses)):
+Opens a full-screen terminal UI (built with [curses](https://github.com/ruby/curses)).
+
+## Demo
+
+<img width="1280" height="779" alt="image" src="https://github.com/user-attachments/assets/3dda4069-fc94-44c5-bdc9-051d24114e1f" />
+
+## Shortcuts
 
 | Key           | Action                                     |
 | ------------- | ------------------------------------------ |
