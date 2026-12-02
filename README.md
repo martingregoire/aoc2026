@@ -22,7 +22,7 @@ Opens a full-screen terminal UI (built with [curses](https://github.com/ruby/cur
 
 ## Demo
 
-<img width="1280" height="779" alt="image" src="https://github.com/user-attachments/assets/3dda4069-fc94-44c5-bdc9-051d24114e1f" />
+<img width="1280" height="780" alt="image" src="https://github.com/user-attachments/assets/8184b7f7-1f18-4945-85db-173dfee35160" />
 
 ## Shortcuts
 
