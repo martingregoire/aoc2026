@@ -13,6 +13,10 @@ module AoC
       @lines ||= input.lines(chomp: true)
     end
 
+    def chars
+      @chars ||= input.chomp.chars
+    end
+
     def part1
       raise NotImplementedError
     end
