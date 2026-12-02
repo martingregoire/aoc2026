@@ -1,0 +1,11 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+require "bundler/setup"
+require_relative "../lib/aoc"
+
+begin
+  AoC::TUI.new.run
+rescue Interrupt
+  # Ctrl-C while idle quits quietly
+end

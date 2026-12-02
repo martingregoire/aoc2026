@@ -1,0 +1,6 @@
+# Puzzle inputs must not be shared publicly: https://adventofcode.com/about
+inputs/*.txt
+
+# Personal progress, including accepted answers (derived from your own inputs)
+progress.json
+progress.json.tmp
