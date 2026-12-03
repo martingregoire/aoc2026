@@ -13,8 +13,9 @@ module AoC
     LIST_WIDTH = 15
     MIN_HEIGHT = 10
     MIN_WIDTH = 50
-    HELP = "↑↓ day  1/2 run  c copy  d done  e example/real  i paste  n new  q quit"
+    HELP = "↑↓ day  1/2 run  w watch  c copy  d done  e example/real  i paste  n new  q quit"
     CHECK = "✓"
+    WATCH_INTERVAL = 250 # ms between checks of the watched solution file
     OUTPUT_TOP = 9 # row of the output pane's divider in the detail window
     SCROLL_KEYS = [Curses::KEY_PPAGE, Curses::KEY_NPAGE, Curses::KEY_HOME, Curses::KEY_END].freeze
     # Bracketed paste: the terminal wraps pasted text in these markers once enabled.
@@ -36,6 +37,8 @@ module AoC
       @last_run = nil # key into @results of the most recently run part
       @progress = Progress.new
       @scroll = 0 # output lines scrolled up from the bottom; 0 follows the end
+      @last_part = {} # day number => part last run for that day
+      @watch = nil # { day:, part:, mtime: } while watch mode is on
       @message = nil
       @overlay = nil # lines shown in the detail pane instead of the day's details
       @windows = []
@@ -44,9 +47,16 @@ module AoC
     def run
       init_screen
       setup
+      draw
       loop do
+        self.timeout = @watch ? WATCH_INTERVAL : -1 # in watch mode, wake up to poll the file
+        key = stdscr.getch
+        if key.nil? # timed out
+          next unless check_watch
+        elsif handle(key) == :quit
+          break
+        end
         draw
-        break if handle(stdscr.getch) == :quit
       end
     ensure
       @windows.each(&:close)
@@ -100,7 +110,11 @@ module AoC
       when "q", "Q" then return :quit
       when KEY_UP then @index = (@index - 1) % @days.size
       when KEY_DOWN then @index = (@index + 1) % @days.size
-      when "1", "2" then run_part(key.to_i)
+      when "1", "2"
+        watching = stop_watch
+        run_part(key.to_i)
+        @message = "Stopped watching" if watching
+      when "w" then stop_watch ? @message = "Stopped watching" : start_watch
       when "c" then copy_answer
       when "d" then toggle_done
       when "e" then @example = !@example
@@ -124,18 +138,60 @@ module AoC
 
     def day = @days[@index]
 
-    def run_part(part)
-      unless day.solution?
-        @message = "No solution yet for day #{day.number}, press n to create one"
+    def run_part(part, target = day)
+      unless target.solution?
+        @message = "No solution yet for day #{target.number}, press n to create one"
         return
       end
 
-      @message = "Running day #{day.number} part #{part}… (Ctrl-C to abort)"
+      @message = "Running day #{target.number} part #{part}… (Ctrl-C to abort)"
       draw
-      result = Runner.run(day, part, example: @example)
-      @last_run = [day.number, part, @example]
+      result = Runner.run(target, part, example: @example)
+      @last_run = [target.number, part, @example]
+      @last_part[target.number] = part
       @results[@last_run] = result
       @message = nil
+    end
+
+    # --- watch mode -----------------------------------------------------------
+
+    # Reruns a part whenever its solution file is saved. Polls the file's mtime
+    # (no inotify gem needed), which also copes with editors that save by
+    # writing a new file and renaming it over the old one.
+    def start_watch
+      return @message = "No solution yet for day #{day.number}, press n to create one" unless day.solution?
+
+      part = @last_part.fetch(day.number, 1)
+      @watch = { day:, part:, mtime: mtime(day) }
+      @message = "Watching #{relative(day.solution_path)}: saving it runs part #{part}. w, 1 or 2 stops"
+    end
+
+    # Returns whether watch mode was on.
+    def stop_watch
+      watching = !@watch.nil?
+      @watch = nil
+      watching
+    end
+
+    # Runs the watched part if its file changed; returns whether it did.
+    def check_watch
+      return false unless @watch
+
+      current = mtime(@watch[:day])
+      return false if current.nil? || current == @watch[:mtime]
+
+      @watch[:mtime] = current
+      @scroll = 0
+      run_part(@watch[:part], @watch[:day])
+      @message = "#{relative(@watch[:day].solution_path)} changed at #{Time.now.strftime("%H:%M:%S")}, " \
+                 "ran part #{@watch[:part]}"
+      true
+    end
+
+    def mtime(day)
+      File.mtime(day.solution_path)
+    rescue SystemCallError # e.g. briefly missing while an editor saves
+      nil
     end
 
     def create_solution
@@ -293,6 +349,7 @@ module AoC
       win.bkgd(color(:bar))
       put(win, 0, 1, "Advent of Code #{YEAR}   #{CHECK} #{@progress.count}/#{@days.size * 2}", A_BOLD)
       mode = @example ? "[example input]" : "[real input]"
+      mode = "[watching day #{@watch[:day].number} part #{@watch[:part]}]  #{mode}" if @watch
       put(win, 0, win.maxx - mode.size - 1, mode, A_BOLD)
     end
 

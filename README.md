@@ -30,6 +30,7 @@ Opens a full-screen terminal UI (built with [curses](https://github.com/ruby/cur
 | ------------- | ------------------------------------------ |
 | `↑` `↓`       | select a day                               |
 | `1` / `2`     | run part 1 / part 2                        |
+| `w`           | watch mode: rerun the day's last run part whenever its solution file is saved; `w`, `1` or `2` stops it |
 | `c`           | copy the answer of the last run part       |
 | `d`           | mark the last run part as done (saves its answer) / unmark it |
 | `PgUp` `PgDn` | scroll the output (`Home` / `End`: top / bottom) |
